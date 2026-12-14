@@ -1,0 +1,22 @@
+# Gradle & build outputs
+build/
+.gradle/
+out/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# Local dev runtime & secrets
+run/
+logs/
+*.log
+config/stream-announcement/config.json
+*.env
+
+# OS files
+.DS_Store
+Thumbs.db

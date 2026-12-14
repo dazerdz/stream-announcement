@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "stream-announcement",
+  "version": "${version}",
+  "name": "Stream Announcement",
+  "description": "Server-side Fabric mod that announces live Twitch, Kick, and YouTube streams in chat with customizable [LIVE] badges, multi-language support, and placeholders.",
+  "authors": [
+    "Dazer Studios"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/stream-announcement/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.dazerstudios.streamannouncement.StreamAnnouncementMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.169.0"
+  },
+  "suggests": {
+    "easyauth": "*",
+    "placeholder-api": "*",
+    "fabric-permissions-api-v0": "*"
+  }
+}
