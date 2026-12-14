@@ -1,6 +1,6 @@
 # Stream Announcement
 
-**By Dazer Studios** · MIT License · Server-side Fabric Mod for **Minecraft 26.3** (`Fabric Loader >= 0.20.1`, `Fabric API >= 0.169.0+26.3`, `Java 25`)
+**By Dazer Studios** · GNU GPLv3 License (`GPL-3.0-or-later`) · Server-side Fabric Mod for **Minecraft 26.3** (`Fabric Loader >= 0.20.1`, `Fabric API >= 0.169.0+26.3`, `Java 25`)
 
 [English](#english) | [Español](#espa%C3%B1ol)
 
