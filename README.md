@@ -22,6 +22,7 @@
   - Optional game/category filter (`allowedGames`) with independent mid-stream grace period.
 - **Hybrid / Offline & EasyAuth Safe:**
   - Supports `online-mode`, offline servers, Floodgate/Bedrock usernames (`.`, `*`), and **EasyAuth 3.5.3** (binds UUIDs, applies badges, and starts polling only after authentication; detects `/logout` transitions immediately).
+  - *Note:* EasyAuth compatibility was specifically added because a personal project required it.
 - **10 Built-in Server-Side Languages:** `en_us`, `es_es`, `pt_br`, `fr_fr`, `de_de`, `it_it`, `ru_ru`, `zh_cn`, `ja_jp`, `ko_kr` with automatic per-player locale detection (`language: "auto"`) and partial JSON overrides (`config/stream-announcement/lang/<code>.json` and `messages_override.json`).
 - **Security:** Restrictive POSIX `600` permissions on `config.json`, optional `STREAM_ANNOUNCEMENT_*` environment variables (never written to disk), strict channel/URL sanitization, and safe mode on malformed JSON.
 
@@ -86,6 +87,7 @@ Configure `config/stream-announcement/config.json` or set environment variables:
   - Filtro opcional de juegos/categorías (`allowedGames`) con gracia independiente en vivo.
 - **Compatible con Offline / Híbrido / EasyAuth:**
   - Soporta `online-mode`, offline, prefijos Floodgate/Bedrock (`.`, `*`) y **EasyAuth 3.5.3** (vincula UUIDs y activa monitoreo únicamente tras autenticarse; detecta `/logout` en vivo).
+  - *Nota:* La compatibilidad con EasyAuth fue agregada originalmente debido a que un proyecto personal la requería.
 - **10 Idiomas Integrados:** `en_us`, `es_es`, `pt_br`, `fr_fr`, `de_de`, `it_it`, `ru_ru`, `zh_cn`, `ja_jp`, `ko_kr` con detección automática por jugador (`language: "auto"`) y overrides parciales (`config/stream-announcement/lang/<codigo>.json` y `messages_override.json`).
 - **Seguridad:** `config.json` creado con permisos POSIX `600`, variables de entorno opcionales `STREAM_ANNOUNCEMENT_*` nunca escritas en disco, sanitización estricta de canales/títulos/URLs y modo seguro ante JSON malformado.
 
@@ -103,3 +105,11 @@ Puedes configurar `config/stream-announcement/config.json` o usar variables de e
 ./gradlew test build
 ```
 El archivo compilado se genera en `build/libs/stream-announcement-<version>.jar`.
+
+---
+
+## Acknowledgments / Reconocimientos
+
+This project was developed 100% with artificial intelligence (**Google Antigravity**) under continuous human supervision, direction, and testing.
+
+*(Este proyecto fue desarrollado al 100% con inteligencia artificial (**Google Antigravity**) bajo supervisión, dirección y pruebas humanas continuas.)*
