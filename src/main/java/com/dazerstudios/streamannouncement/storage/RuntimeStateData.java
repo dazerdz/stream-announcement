@@ -8,6 +8,7 @@ import java.util.UUID;
  * Per-world runtime persistence model ({@code <world>/data/stream_announcement_runtime.json}).
  */
 public final class RuntimeStateData {
+	@Deprecated
 	public Map<String, ScoreboardEntry> scoreboardEntries = new LinkedHashMap<>();
 	public Map<String, Long> announcedSessions = new LinkedHashMap<>();
 
@@ -22,6 +23,7 @@ public final class RuntimeStateData {
 		return copy;
 	}
 
+	@Deprecated
 	public record ScoreboardEntry(UUID uuid, String scoreboardName, String previousTeamName) {
 	}
 }

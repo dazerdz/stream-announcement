@@ -45,7 +45,7 @@ public final class AnnouncementService {
 			return;
 		}
 
-		Component badge = ScoreboardBadgeService.buildBadgeComponent(config);
+		Component badge = LiveBadgeService.buildBadgeComponent(config);
 		Optional<Holder<SoundEvent>> soundHolder = resolveSoundHolder(config);
 
 		String consoleLang = langManager.resolveLanguage(config.language, config.defaultLanguage, null);

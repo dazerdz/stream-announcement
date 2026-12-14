@@ -34,6 +34,7 @@ public final class ConfigManager {
 
 	private static final Set<String> VALID_IDENTITY_MODES = Set.of("auto", "uuid", "username");
 	private static final Set<String> VALID_YOUTUBE_MODES = Set.of("hybrid", "scrape", "api");
+	private static final Set<String> VALID_BADGE_POSITIONS = Set.of("before_prefix", "after_prefix", "suffix");
 
 	private final Path configFile;
 	private final Function<String, String> envLookup;
@@ -153,6 +154,21 @@ public final class ConfigManager {
 		boolean needsMigration = parsed.configVersion < ConfigData.CURRENT_VERSION
 				|| hasMissingKeys(rootObject, GSON.toJsonTree(ConfigData.defaults()).getAsJsonObject());
 
+		boolean legacyScoreboardFalse = rootObject.has("useScoreboardTeam")
+				&& rootObject.get("useScoreboardTeam").isJsonPrimitive()
+				&& rootObject.get("useScoreboardTeam").getAsJsonPrimitive().isBoolean()
+				&& !rootObject.get("useScoreboardTeam").getAsBoolean();
+		boolean explicitBadgeEnabled = rootObject.has("liveBadge")
+				&& rootObject.get("liveBadge").isJsonObject()
+				&& rootObject.getAsJsonObject("liveBadge").has("enabled")
+				&& !rootObject.getAsJsonObject("liveBadge").get("enabled").isJsonNull();
+		if (parsed.configVersion < 2 && legacyScoreboardFalse && !explicitBadgeEnabled) {
+			if (parsed.liveBadge == null) {
+				parsed.liveBadge = new ConfigData.LiveBadgeConfig();
+			}
+			parsed.liveBadge.enabled = false;
+		}
+
 		normalizeAndClamp(parsed, warnings);
 		for (String warning : warnings) {
 			LOGGER.warn("Config validation warning: {}", warning);
@@ -257,6 +273,15 @@ public final class ConfigManager {
 
 		if (cfg.liveBadge == null) {
 			cfg.liveBadge = new ConfigData.LiveBadgeConfig();
+		}
+		String badgePosition = cfg.liveBadge.position == null
+				? ""
+				: cfg.liveBadge.position.trim().toLowerCase(Locale.ROOT);
+		if (!VALID_BADGE_POSITIONS.contains(badgePosition)) {
+			warnings.add("Invalid liveBadge.position '" + cfg.liveBadge.position + "', falling back to 'before_prefix'.");
+			cfg.liveBadge.position = "before_prefix";
+		} else {
+			cfg.liveBadge.position = badgePosition;
 		}
 		String sanitizedBadge = InputSanitizer.sanitizeLiveBadgeText(cfg.liveBadge.text, "[LIVE] ");
 		if (!sanitizedBadge.equals(cfg.liveBadge.text)) {

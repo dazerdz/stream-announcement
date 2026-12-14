@@ -5,10 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-14
+
+### Added
+- Dynamic `[LIVE]` badge rendering in **Chat / DisplayName** (`Player.getDisplayName()`) and **Tab List** (`ServerPlayer.getTabListDisplayName()`) via MixinExtras `@WrapMethod` mixins (`PlayerMixin`, `ServerPlayerMixin`), achieving full compatibility with vanilla `/team` prefixes, suffixes, colors, PvP rules, and selectors.
+- New `liveBadge` configuration options (`configVersion: 2`): `enabled`, `showInChat`, `showInTabList`, and `position` (`"before_prefix"`, `"after_prefix"`, `"suffix"`).
+- Automatic v1 -> v2 config migration preserving `useScoreboardTeam: false` as `liveBadge.enabled: false` and safely handling null/invalid fields.
+- One-shot startup cleanup (`cleanupLegacyScoreboardTeamOnStartup`) that restores any leftover `sa_live` team members from `stream_announcement_runtime.json`, removes the legacy `sa_live` scoreboard team, and batch-clears legacy `scoreboardEntries`.
+- Comprehensive unit test suite in `LiveBadgeServiceTest` and expanded migration tests in `ConfigAndStorageTest`.
 
 ### Changed
 - Relicensed project from MIT to GNU GPLv3 (`GPL-3.0-or-later`).
+- Replaced `ScoreboardBadgeService` with `LiveBadgeService` (UUID-indexed in-memory state resilient to `PlayerList.respawn()` and throttled `ClientboundPlayerInfoUpdatePacket` `UPDATE_DISPLAY_NAME` sync).
+- Updated `AnnouncementService`, `StreamAnnouncementRuntime`, `StreamCommands`, and `README.md` for v1.1.0.
+
+### Removed
+- Removed active Scoreboard Team (`sa_live`) manipulation (`ScoreboardBadgeService`) and obsolete `useScoreboardTeam` / `preserveExistingTeams` config keys.
+
+### Fixed
+- Fixed conflict where `/team` prefixes/colors and `[LIVE]` badges overwrote each other or stripped team rules.
+- Added re-entrancy guard (`TAB_LIST_RESOLUTION_DEPTH`) so mods calling `%player:displayname%` inside Tab List formatting never produce duplicate `[LIVE] [LIVE]` badges.
 
 ## [1.0.0] - 2026-12-14
 

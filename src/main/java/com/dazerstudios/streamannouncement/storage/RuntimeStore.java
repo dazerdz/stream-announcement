@@ -78,6 +78,7 @@ public final class RuntimeStore {
 		}
 	}
 
+	@Deprecated
 	public void putScoreboardEntry(UUID uuid, String scoreboardName, String previousTeamName) {
 		if (scoreboardName == null || scoreboardName.isBlank()) {
 			return;
@@ -91,6 +92,7 @@ public final class RuntimeStore {
 		}
 	}
 
+	@Deprecated
 	public Optional<RuntimeStateData.ScoreboardEntry> getScoreboardEntry(String scoreboardName) {
 		if (scoreboardName == null) {
 			return Optional.empty();
@@ -100,6 +102,7 @@ public final class RuntimeStore {
 		}
 	}
 
+	@Deprecated
 	public Optional<RuntimeStateData.ScoreboardEntry> removeScoreboardEntry(String scoreboardName) {
 		if (scoreboardName == null) {
 			return Optional.empty();
@@ -113,9 +116,23 @@ public final class RuntimeStore {
 		}
 	}
 
+	@Deprecated
 	public Map<String, RuntimeStateData.ScoreboardEntry> getScoreboardEntriesSnapshot() {
 		synchronized (this.lock) {
 			return Collections.unmodifiableMap(new LinkedHashMap<>(this.state.scoreboardEntries));
+		}
+	}
+
+	@Deprecated
+	public int clearScoreboardEntries() {
+		synchronized (this.lock) {
+			if (this.state.scoreboardEntries.isEmpty()) {
+				return 0;
+			}
+			int count = this.state.scoreboardEntries.size();
+			this.state.scoreboardEntries.clear();
+			scheduleSaveLocked();
+			return count;
 		}
 	}
 

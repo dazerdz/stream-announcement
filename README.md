@@ -10,7 +10,7 @@
 ## English
 
 ### Overview
-**Stream Announcement** is a 100% server-side Fabric mod that detects when connected players go live on **Twitch**, **Kick**, or **YouTube**, displays a customizable `[LIVE]` scoreboard badge (and Placeholder API placeholders), and broadcasts clean, single-line interactive announcements in chat without requiring any client-side mod or resource pack.
+**Stream Announcement** is a 100% server-side Fabric mod that detects when connected players go live on **Twitch**, **Kick**, or **YouTube**, displays a customizable `[LIVE]` badge in Chat/DisplayName and the Tab List (plus Placeholder API placeholders) with **100% `/team` compatibility**, and broadcasts clean, single-line interactive announcements in chat without requiring any client-side mod or resource pack.
 
 ### Key Features
 - **Zero client requirements:** Pure server-side execution (`"environment": "*"`), compatible with dedicated servers and local Singleplayer/LAN worlds.
@@ -28,7 +28,7 @@
 
 ### Installation
 1. Install **Fabric Loader `>= 0.20.1`**, **Fabric API `>= 0.169.0+26.3`**, and **Java 25**.
-2. Drop `stream-announcement-1.0.0.jar` into `mods/`.
+2. Drop `stream-announcement-1.1.0.jar` into `mods/`.
 3. Start the server once to generate `config/stream-announcement/config.json` and restart or run `/stream reload` after configuring credentials.
 
 ### Platform Credentials & YouTube Modes
@@ -60,6 +60,18 @@ Configure `config/stream-announcement/config.json` or set environment variables:
 | `/stream check [player]` | `stream-announcement:admin/check` / `.admin.check` | `admin` → Op Level 3 | Trigger immediate coordinated live check (10s cooldown) |
 | `/stream reload` | `stream-announcement:admin/reload` / `.admin.reload` | `admin` → Op Level 3 | Reload config, streamers, translations, OAuth & circuit breakers |
 
+### Live Badge & Scoreboard Teams (`liveBadge`)
+Instead of moving players into a dedicated scoreboard team (which in vanilla Minecraft overrides existing `/team` prefixes, suffixes, colors, and PvP/visibility rules), **Stream Announcement** renders the `[LIVE]` badge dynamically in **Chat/DisplayName** (`Player.getDisplayName()`) and **Tab List** (`ServerPlayer.getTabListDisplayName()`), leaving `/team` completely untouched.
+
+- `liveBadge.enabled` *(default: `true`)* — Enables/disables automatic `[LIVE]` rendering in **Chat** and **Tab List**. Setting this to `false` **does not** disable `%stream-announcement:badge%` or `{badge}` in stream announcements.
+- `liveBadge.showInChat` *(default: `true`)* — Decorates `Player.getDisplayName()` / `%player:displayname%`, which affects vanilla chat, join/leave/death messages, `/me`, `/say`, and `/list`.
+- `liveBadge.showInTabList` *(default: `true`)* — Decorates `ServerPlayer.getTabListDisplayName()` and syncs `ClientboundPlayerInfoUpdatePacket` (`UPDATE_DISPLAY_NAME`).
+- `liveBadge.position` *(default: `"before_prefix"`)* — Placement relative to vanilla `/team` formatting:
+  - `"before_prefix"`: `[LIVE] [VIP] Player`
+  - `"after_prefix"`: `[VIP] [LIVE] Player` *(falls back to `before_prefix` if another mod replaces the vanilla team component structure)*
+  - `"suffix"`: `[VIP] Player [LIVE]`
+- **Note on 3D overhead nametags:** Because vanilla Minecraft stores only one `PlayerTeam` per player and does not expose a separate server-side nametag packet without replacing teams or spawning entities, the `[LIVE]` badge is shown in Chat, Tab List, announcements, and Placeholder API rather than in the 3D nametag above heads.
+
 ### Placeholders (Patbox Placeholder API)
 - `%stream-announcement:badge%` — Formatted `[LIVE] ` component or empty
 - `%stream-announcement:is_live%` — `true` / `false`
@@ -67,7 +79,10 @@ Configure `config/stream-announcement/config.json` or set environment variables:
 - `%stream-announcement:url%` — Primary live URL respecting `platformPriority`
 - `%stream-announcement:title%` — Sanitized live title respecting `platformPriority`
 
-*(Set `useScoreboardTeam: false` if you manage prefixes exclusively via TAB / Styled Chat placeholders, or keep `preserveExistingTeams: true` to avoid moving players already assigned to another scoreboard team.)*
+**Compatibility with Chat / Tab mods:**
+- **Styled Chat:** If your chat format places `%stream-announcement:badge%` alongside `%player:displayname%`, set `liveBadge.showInChat: false` (or `liveBadge.enabled: false`) to prevent duplicate badges.
+- **Styled Player List:** Compatible out of the box; if your header/footer or player format inserts `%stream-announcement:badge%` manually, set `liveBadge.showInTabList: false`.
+- **NEZNAMY TAB:** If you manage Tab List formatting and `[LIVE]` via TAB using `%stream-announcement:badge%`, set `liveBadge.showInTabList: false` (or `liveBadge.enabled: false`).
 
 ---
 
@@ -75,7 +90,7 @@ Configure `config/stream-announcement/config.json` or set environment variables:
 ## Español
 
 ### Descripción
-**Stream Announcement** es un mod **100% server-side** para Fabric que detecta cuándo los jugadores conectados están en vivo en **Twitch**, **Kick** o **YouTube**, muestra un badge `[LIVE]` personalizable en el Scoreboard (y placeholders para TAB/Styled Chat) y envía anuncios interactivos de una sola línea en el chat sin requerir mods ni Resource Pack en el cliente.
+**Stream Announcement** es un mod **100% server-side** para Fabric que detecta cuándo los jugadores conectados están en vivo en **Twitch**, **Kick** o **YouTube**, muestra un badge `[LIVE]` personalizable en el Chat/DisplayName y en la Tab List (además de placeholders para TAB/Styled Chat) con **100% de compatibilidad con `/team`**, y envía anuncios interactivos de una sola línea en el chat sin requerir mods ni Resource Pack en el cliente.
 
 ### Características Principales
 - **Sin instalación en el cliente:** `"environment": "*"`, compatible con servidores dedicados y mundos locales Singleplayer/LAN.
@@ -99,6 +114,22 @@ Puedes configurar `config/stream-announcement/config.json` o usar variables de e
 - **YouTube (`"hybrid" | "scrape" | "api"`):**
   - `"hybrid"` *(recomendado)*: Usa `channels.list` (`1` unidad) en `/stream link` para resolver `@handle`, intenta scraping de `/channel/<UC...>/live` (`0` cuota) y degrada automáticamente a la API oficial (`UULV`/`UU` + `videos.list`, **sin** `search.list`) si el servidor recibe bloqueo/consentimiento (`scrapeBlockedUntil`).
   - **Nota sobre `UULV`/`UU` vs `/live` y `search.list`:** Para no agotar la cuota diaria de YouTube Data API v3 (`search.list` cuesta `100` unidades por consulta), la ruta API consulta la playlist de directos del canal (`UULV<id>` con fallback `404` a `UU<id>`) y excluye Premieres pregrabadas (`duration != "P0D"`). En ocasiones YouTube puede tardar unos minutos en indexar un directo recién iniciado en `UULV`/`UU` (o omitir directos no listados), a diferencia del scraping `/live` que es inmediato. Mientras un directo sigue activo en modo API, se monitorea su `videoId` directamente en lote con `videos.list`.
+
+### Badge `[LIVE]` y compatibilidad con `/team` (`liveBadge`)
+En lugar de mover jugadores a un equipo de Scoreboard propio (lo que en Minecraft vanilla reemplaza prefijos, sufijos, colores y reglas de `/team`), **Stream Announcement** renderiza el badge `[LIVE]` dinámicamente en **Chat/DisplayName** (`Player.getDisplayName()`) y **Tab List** (`ServerPlayer.getTabListDisplayName()`), dejando todos tus `/team` intactos.
+
+- `liveBadge.enabled` *(por defecto: `true`)* — Activa o desactiva el renderizado automático en **Chat** y **Tab List**. Ponerlo en `false` **no** desactiva `%stream-announcement:badge%` ni `{badge}` en los anuncios.
+- `liveBadge.showInChat` *(por defecto: `true`)* — Decora `Player.getDisplayName()` / `%player:displayname%` (afecta chat vanilla, mensajes de entrada/salida/muerte, `/me`, `/say` y `/list`).
+- `liveBadge.showInTabList` *(por defecto: `true`)* — Decora `ServerPlayer.getTabListDisplayName()` y sincroniza la Tab List mediante `ClientboundPlayerInfoUpdatePacket` (`UPDATE_DISPLAY_NAME`).
+- `liveBadge.position` *(por defecto: `"before_prefix"`)* — Posición respecto al `/team` vanilla:
+  - `"before_prefix"`: `[LIVE] [VIP] Jugador`
+  - `"after_prefix"`: `[VIP] [LIVE] Jugador` *(hace fallback a `before_prefix` si otro mod sustituyó la estructura vanilla del equipo)*
+  - `"suffix"`: `[VIP] Jugador [LIVE]`
+- **Nota sobre el nametag 3D sobre la cabeza:** Como Minecraft vanilla solo permite un `PlayerTeam` por jugador en `Scoreboard`, para mantener 100% de compatibilidad con `/team` y cero mods en cliente, el badge `[LIVE]` se muestra en Chat, Tab List, anuncios y Placeholder API (no en el nametag 3D flotante sobre la cabeza).
+- **Guía para mods externos:**
+  - **Styled Chat:** Si insertas `%stream-announcement:badge%` junto a `%player:displayname%`, configura `liveBadge.showInChat: false` (o `liveBadge.enabled: false`).
+  - **Styled Player List:** Si tu formato ya incluye `%stream-announcement:badge%`, configura `liveBadge.showInTabList: false`.
+  - **NEZNAMY TAB:** Si gestionas la Tab List desde TAB usando `%stream-announcement:badge%`, configura `liveBadge.showInTabList: false` (o `liveBadge.enabled: false`).
 
 ### Construcción desde el código fuente
 ```bash

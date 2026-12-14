@@ -775,7 +775,7 @@ public final class StreamCommands {
 			runtime.getLiveStateEngine().clearPlayerState(rec.uuid);
 			ServerPlayer online = runtime.getServer().getPlayerList().getPlayer(rec.uuid);
 			if (online != null) {
-				runtime.getScoreboardBadgeService().removeLiveBadge(online.getScoreboardName());
+				runtime.getLiveBadgeService().removeLiveBadge(online);
 				runtime.getServer().getCommands().sendCommands(online);
 			}
 		}
@@ -992,7 +992,7 @@ public final class StreamCommands {
 					runtime.getLiveStateEngine().clearPlayerState(oldUuid);
 					ServerPlayer oldOnline = runtime.getServer().getPlayerList().getPlayer(oldUuid);
 					if (oldOnline != null) {
-						runtime.getScoreboardBadgeService().removeLiveBadge(oldOnline.getScoreboardName());
+						runtime.getLiveBadgeService().removeLiveBadge(oldOnline);
 						runtime.getServer().getCommands().sendCommands(oldOnline);
 					}
 				}
@@ -1060,7 +1060,7 @@ public final class StreamCommands {
 					runtime.getLiveStateEngine().clearPlayerState(prevUuid);
 					ServerPlayer prevOnline = runtime.getServer().getPlayerList().getPlayer(prevUuid);
 					if (prevOnline != null) {
-						runtime.getScoreboardBadgeService().removeLiveBadge(prevOnline.getScoreboardName());
+						runtime.getLiveBadgeService().removeLiveBadge(prevOnline);
 						runtime.getServer().getCommands().sendCommands(prevOnline);
 					}
 				}

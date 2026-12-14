@@ -8,7 +8,7 @@ import java.util.List;
  * Persisted configuration model for {@code config/stream-announcement/config.json}.
  */
 public final class ConfigData {
-	public static final int CURRENT_VERSION = 1;
+	public static final int CURRENT_VERSION = 2;
 
 	public int configVersion = CURRENT_VERSION;
 	public String language = "auto";
@@ -26,8 +26,6 @@ public final class ConfigData {
 	public List<String> allowedGames = new ArrayList<>();
 	public List<String> platformPriority = new ArrayList<>(Platform.defaultPriorityIds());
 	public boolean requireWhitelist = true;
-	public boolean useScoreboardTeam = true;
-	public boolean preserveExistingTeams = true;
 
 	public LiveBadgeConfig liveBadge = new LiveBadgeConfig();
 	public AnnounceSoundConfig announceSound = new AnnounceSoundConfig();
@@ -41,6 +39,7 @@ public final class ConfigData {
 		data.twitch.enabled = false;
 		data.kick.enabled = false;
 		data.youtube.enabled = false;
+		data.liveBadge.enabled = false;
 		return data;
 	}
 
@@ -62,8 +61,6 @@ public final class ConfigData {
 				? new ArrayList<>(this.platformPriority)
 				: new ArrayList<>(Platform.defaultPriorityIds());
 		copy.requireWhitelist = this.requireWhitelist;
-		copy.useScoreboardTeam = this.useScoreboardTeam;
-		copy.preserveExistingTeams = this.preserveExistingTeams;
 		copy.liveBadge = this.liveBadge != null ? this.liveBadge.deepCopy() : new LiveBadgeConfig();
 		copy.announceSound = this.announceSound != null ? this.announceSound.deepCopy() : new AnnounceSoundConfig();
 		return copy;
@@ -102,12 +99,20 @@ public final class ConfigData {
 	}
 
 	public static final class LiveBadgeConfig {
+		public boolean enabled = true;
+		public boolean showInChat = true;
+		public boolean showInTabList = true;
+		public String position = "before_prefix";
 		public String text = "[LIVE] ";
 		public String color = "#FF2E2E";
 		public boolean bold = true;
 
 		public LiveBadgeConfig deepCopy() {
 			LiveBadgeConfig copy = new LiveBadgeConfig();
+			copy.enabled = this.enabled;
+			copy.showInChat = this.showInChat;
+			copy.showInTabList = this.showInTabList;
+			copy.position = this.position;
 			copy.text = this.text;
 			copy.color = this.color;
 			copy.bold = this.bold;

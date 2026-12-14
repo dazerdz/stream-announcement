@@ -203,5 +203,65 @@ final class ConfigAndStorageTest {
 		assertTrue(reloaded.getScoreboardEntry("DazerDz").isPresent());
 		assertEquals("admins", reloaded.getScoreboardEntry("DazerDz").get().previousTeamName());
 		assertTrue(reloaded.isSessionAnnounced("twitch:still_live_marathon"));
+
+		assertEquals(1, reloaded.clearScoreboardEntries());
+		assertEquals(0, reloaded.clearScoreboardEntries());
+		RuntimeStore afterClear = new RuntimeStore(runtimeFile);
+		afterClear.load();
+		assertTrue(afterClear.getScoreboardEntriesSnapshot().isEmpty());
+		assertTrue(afterClear.isSessionAnnounced("twitch:still_live_marathon"));
+	}
+
+	@Test
+	void migratesV1ToV2PreservingDisabledBadgeBehaviorAndValidatingPosition(@TempDir Path tempDir) throws Exception {
+		Path legacyFalseFile = tempDir.resolve("legacy_false").resolve("config.json");
+		Files.createDirectories(legacyFalseFile.getParent());
+		Files.writeString(legacyFalseFile, """
+				{
+				  "configVersion": 1,
+				  "useScoreboardTeam": false,
+				  "preserveExistingTeams": true,
+				  "liveBadge": null
+				}
+				""", StandardCharsets.UTF_8);
+
+		ConfigManager falseManager = new ConfigManager(legacyFalseFile.getParent(), k -> null, id -> true);
+		ConfigManager.LoadResult falseRes = falseManager.loadOrCreate();
+		assertTrue(falseRes.success());
+		assertTrue(falseRes.migrated());
+		assertEquals(2, falseManager.getConfig().configVersion);
+		assertFalse(falseManager.getConfig().liveBadge.enabled);
+		assertEquals("before_prefix", falseManager.getConfig().liveBadge.position);
+
+		String migratedFalseJson = Files.readString(legacyFalseFile, StandardCharsets.UTF_8);
+		assertFalse(migratedFalseJson.contains("useScoreboardTeam"));
+		assertFalse(migratedFalseJson.contains("preserveExistingTeams"));
+
+		Path legacyDefaultFile = tempDir.resolve("legacy_default").resolve("config.json");
+		Files.createDirectories(legacyDefaultFile.getParent());
+		Files.writeString(legacyDefaultFile, """
+				{
+				  "configVersion": 1,
+				  "useScoreboardTeam": null,
+				  "preserveExistingTeams": true,
+				  "liveBadge": {
+				    "position": "invalid_pos",
+				    "text": "[LIVE] ",
+				    "color": "#FF2E2E",
+				    "bold": true
+				  }
+				}
+				""", StandardCharsets.UTF_8);
+
+		ConfigManager defaultManager = new ConfigManager(legacyDefaultFile.getParent(), k -> null, id -> true);
+		ConfigManager.LoadResult defaultRes = defaultManager.loadOrCreate();
+		assertTrue(defaultRes.success());
+		assertTrue(defaultRes.migrated());
+		assertEquals(2, defaultManager.getConfig().configVersion);
+		assertTrue(defaultManager.getConfig().liveBadge.enabled);
+		assertTrue(defaultManager.getConfig().liveBadge.showInChat);
+		assertTrue(defaultManager.getConfig().liveBadge.showInTabList);
+		assertEquals("before_prefix", defaultManager.getConfig().liveBadge.position);
+		assertTrue(defaultRes.warnings().stream().anyMatch(w -> w.contains("liveBadge.position")));
 	}
 }

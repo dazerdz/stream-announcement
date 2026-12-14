@@ -68,7 +68,7 @@ public final class StreamAnnouncementRuntime {
 	private final AuthService authService;
 	private final IdentityResolver identityResolver;
 	private final LiveStateEngine liveStateEngine;
-	private final ScoreboardBadgeService scoreboardBadgeService;
+	private final LiveBadgeService liveBadgeService;
 	private final AnnouncementService announcementService;
 
 	private final HttpClient httpClient;
@@ -116,7 +116,7 @@ public final class StreamAnnouncementRuntime {
 		this.authService = new AuthService();
 		this.identityResolver = new IdentityResolver(this.streamerStore);
 		this.liveStateEngine = new LiveStateEngine(this.clock, this.runtimeStore);
-		this.scoreboardBadgeService = new ScoreboardBadgeService(server.getScoreboard(), this.runtimeStore);
+		this.liveBadgeService = new LiveBadgeService(server);
 		this.announcementService = new AnnouncementService();
 		this.confirmationCoordinator = new ConfirmationCoordinator(this.clock);
 
@@ -149,9 +149,10 @@ public final class StreamAnnouncementRuntime {
 
 	public void start() {
 		this.configManager.loadOrCreate();
+		this.liveBadgeService.updateSettings(this.configManager.getConfig());
 		this.streamerStore.load();
 		this.runtimeStore.load();
-		this.scoreboardBadgeService.recoverAllOrphansOnStartup();
+		this.liveBadgeService.cleanupLegacyScoreboardTeamOnStartup(this.server.getScoreboard(), this.runtimeStore);
 		activeRuntime = this;
 		reschedulePollTasks();
 	}
@@ -174,8 +175,8 @@ public final class StreamAnnouncementRuntime {
 			LOGGER.warn("Error shutting down HttpClient: {}", e.getMessage());
 		}
 
-		// 3. Clean sa_live members on main thread and enqueue final runtime state save
-		this.scoreboardBadgeService.clearAllLiveBadgesOnShutdown();
+		// 3. Clear in-memory live badge state and enqueue final runtime state save
+		this.liveBadgeService.clearAllOnShutdown();
 		this.runtimeStore.scheduleSave(this.ioExecutor);
 
 		// 4. Drain single-thread IO executor cleanly
@@ -206,6 +207,7 @@ public final class StreamAnnouncementRuntime {
 		if (online.isEmpty()) {
 			this.identityResolver.observeAuthTransitions(List.of());
 			this.pendingJoinChecks.clear();
+			this.liveBadgeService.clearAllLiveStatesInMemory();
 			return;
 		}
 
@@ -232,7 +234,7 @@ public final class StreamAnnouncementRuntime {
 					} else {
 						// /logout detected -> pause polling & withdraw badge while keeping cooldown
 						this.liveStateEngine.clearPlayerLiveStatusKeepCooldown(p.getUUID());
-						this.scoreboardBadgeService.removeLiveBadge(p.getScoreboardName());
+						this.liveBadgeService.removeLiveBadge(p);
 						this.server.getCommands().sendCommands(p);
 					}
 				}
@@ -259,6 +261,8 @@ public final class StreamAnnouncementRuntime {
 				triggerCoordinatedCheck(ready);
 			}
 		}
+
+		this.liveBadgeService.refreshChangedTabNames();
 	}
 
 	public void onPlayerJoin(ServerPlayer player) {
@@ -295,7 +299,7 @@ public final class StreamAnnouncementRuntime {
 		this.confirmationCoordinator.cancelPendingLink(uuid);
 		this.identityResolver.clearAuthState(uuid);
 		this.liveStateEngine.clearPlayerLiveStatusKeepCooldown(uuid);
-		this.scoreboardBadgeService.removeLiveBadge(player.getScoreboardName());
+		this.liveBadgeService.clearPlayerOnDisconnect(uuid);
 	}
 
 	public void handleAuthenticatedJoinOrLogin(ServerPlayer player) {
@@ -307,7 +311,9 @@ public final class StreamAnnouncementRuntime {
 				player.getUUID(), player.getGameProfile().name(), true, config.identityMode);
 		boolean currentlyLive = this.liveStateEngine.isPlayerVisiblyLive(
 				player.getUUID(), hasUsePermission(player), isPlayerQuiet(player.getUUID()));
-		this.scoreboardBadgeService.recoverPlayerOnAuth(player.getScoreboardName(), currentlyLive);
+		if (!currentlyLive) {
+			this.liveBadgeService.removeLiveBadge(player);
+		}
 		this.server.getCommands().sendCommands(player);
 	}
 
@@ -366,7 +372,7 @@ public final class StreamAnnouncementRuntime {
 		this.youtubeClient.resetState();
 
 		ConfigData config = this.configManager.getConfig();
-		this.scoreboardBadgeService.updateBadgeStyle(config);
+		this.liveBadgeService.onConfigReloaded(config);
 		reschedulePollTasks();
 
 		for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -389,7 +395,7 @@ public final class StreamAnnouncementRuntime {
 			return;
 		}
 		if (!this.authService.isAuthenticated(player)) {
-			this.scoreboardBadgeService.removeLiveBadge(player.getScoreboardName());
+			this.liveBadgeService.removeLiveBadge(player);
 			return;
 		}
 		boolean useAllowed = hasUsePermission(player);
@@ -398,9 +404,9 @@ public final class StreamAnnouncementRuntime {
 				player.getUUID(), player.getGameProfile().name(), useAllowed, quiet, config);
 
 		if (decision.shouldHaveBadge()) {
-			this.scoreboardBadgeService.applyLiveBadge(player.getUUID(), player.getScoreboardName(), config);
+			this.liveBadgeService.applyLiveBadge(player, config);
 		} else {
-			this.scoreboardBadgeService.removeLiveBadge(player.getScoreboardName());
+			this.liveBadgeService.removeLiveBadge(player);
 		}
 
 		decision.announcement().ifPresent(batch ->
@@ -427,7 +433,7 @@ public final class StreamAnnouncementRuntime {
 				.collect(Collectors.joining(", "));
 		String url = primary.streamUrl() != null ? primary.streamUrl().toString() : "";
 		String title = primary.title() != null ? primary.title() : "";
-		Component badge = ScoreboardBadgeService.buildBadgeComponent(config);
+		Component badge = LiveBadgeService.buildBadgeComponent(config);
 
 		return new PlaceholderBridge.PlayerStreamSnapshot(true, badge, platformList, url, title);
 	}
@@ -568,7 +574,7 @@ public final class StreamAnnouncementRuntime {
 			boolean allowed = hasUsePermission(player);
 			if (!allowed) {
 				this.liveStateEngine.clearPlayerLiveStatusKeepCooldown(player.getUUID());
-				this.scoreboardBadgeService.removeLiveBadge(player.getScoreboardName());
+				this.liveBadgeService.removeLiveBadge(player);
 				continue;
 			}
 			Optional<StreamerRecord> recOpt = resolveSnapshotRecord(player, config);
@@ -777,8 +783,8 @@ public final class StreamAnnouncementRuntime {
 		return this.liveStateEngine;
 	}
 
-	public ScoreboardBadgeService getScoreboardBadgeService() {
-		return this.scoreboardBadgeService;
+	public LiveBadgeService getLiveBadgeService() {
+		return this.liveBadgeService;
 	}
 
 	public TwitchClient getTwitchClient() {
