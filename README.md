@@ -139,8 +139,8 @@ El archivo compilado se genera en `build/libs/stream-announcement-<version>.jar`
 
 ---
 
-## Acknowledgments / Reconocimientos
+## Engineering & AI Disclosure / Ingeniería y Uso de IA
 
-This project was developed 100% with artificial intelligence (**Google Antigravity**) under continuous human supervision, direction, and testing.
+While **Google Antigravity** handled code generation, this project was not built on autopilot. Every architectural choice, integration constraint, failure-recovery strategy, and real-environment test was intentionally directed, verified, and refined by the author—prioritizing reliability and maintainability over speed.
 
-*(Este proyecto fue desarrollado al 100% con inteligencia artificial (**Google Antigravity**) bajo supervisión, dirección y pruebas humanas continuas.)*
+*(Aunque **Google Antigravity** se encargó de la generación del código, este proyecto no fue construido en piloto automático. Cada decisión de arquitectura, restricción de compatibilidad, estrategia ante fallos y prueba en entorno real fue dirigida, verificada y refinada intencionalmente por el autor, priorizando la fiabilidad y el mantenimiento por encima de la velocidad.)*
